@@ -1,0 +1,47 @@
+{
+  "_format": "hh3-sol-build-info-1",
+  "id": "solc-0_8_19-b2960ba00e6d1305909ea8b734eaabb84fe71b81",
+  "solcVersion": "0.8.19",
+  "solcLongVersion": "0.8.19+commit.7dd6d404",
+  "userSourceNameMap": {
+    "contracts/BadgeContract.sol": "project/contracts/BadgeContract.sol",
+    "contracts/CampaignContract.sol": "project/contracts/CampaignContract.sol",
+    "contracts/Counter.sol": "project/contracts/Counter.sol",
+    "contracts/DonationVault.sol": "project/contracts/DonationVault.sol"
+  },
+  "input": {
+    "language": "Solidity",
+    "settings": {
+      "evmVersion": "paris",
+      "outputSelection": {
+        "*": {
+          "": [
+            "ast"
+          ],
+          "*": [
+            "abi",
+            "evm.bytecode",
+            "evm.deployedBytecode",
+            "evm.methodIdentifiers",
+            "metadata"
+          ]
+        }
+      },
+      "remappings": []
+    },
+    "sources": {
+      "project/contracts/BadgeContract.sol": {
+        "content": ""
+      },
+      "project/contracts/CampaignContract.sol": {
+        "content": ""
+      },
+      "project/contracts/Counter.sol": {
+        "content": ""
+      },
+      "project/contracts/DonationVault.sol": {
+        "content": "// SPDX-License-Identifier: MIT\r\npragma solidity ^0.8.19;\r\n\r\ncontract DonationVault {\r\n    address public campaignContract;\r\n    bool public isLocked;\r\n\r\n    modifier onlyCampaignContract() {\r\n        require(msg.sender == campaignContract, \"Not authorized\");\r\n        _;\r\n    }\r\n\r\n    function setCampaignContract(address _campaign) external {\r\n        require(!isLocked, \"Already initialized\");\r\n        campaignContract = _campaign;\r\n        isLocked = true;\r\n    }\r\n\r\n    receive() external payable {}\r\n\r\n    function releaseFunds(address payable _to, uint256 _amount) external onlyCampaignContract {\r\n        require(address(this).balance >= _amount, \"Insufficient vault balance\");\r\n        _to.transfer(_amount);\r\n    }\r\n\r\n    function vaultBalance() external view returns (uint256) {\r\n        return address(this).balance;\r\n    }\r\n}\r\n"
+      }
+    }
+  }
+}

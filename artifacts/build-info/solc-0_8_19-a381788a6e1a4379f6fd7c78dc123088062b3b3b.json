@@ -1,0 +1,42 @@
+{
+  "_format": "hh3-sol-build-info-1",
+  "id": "solc-0_8_19-a381788a6e1a4379f6fd7c78dc123088062b3b3b",
+  "solcVersion": "0.8.19",
+  "solcLongVersion": "0.8.19+commit.7dd6d404",
+  "userSourceNameMap": {
+    "contracts/BadgeContract.sol": "project/contracts/BadgeContract.sol",
+    "contracts/CampaignContract.sol": "project/contracts/CampaignContract.sol"
+  },
+  "input": {
+    "language": "Solidity",
+    "settings": {
+      "evmVersion": "paris",
+      "outputSelection": {
+        "*": {
+          "": [
+            "ast"
+          ],
+          "*": [
+            "abi",
+            "evm.bytecode",
+            "evm.deployedBytecode",
+            "evm.methodIdentifiers",
+            "metadata"
+          ]
+        }
+      },
+      "remappings": []
+    },
+    "sources": {
+      "project/contracts/BadgeContract.sol": {
+        "content": "// SPDX-License-Identifier: MIT\r\npragma solidity ^0.8.19;\r\n\r\ncontract BadgeContract {\r\n    address public owner;\r\n    mapping(address => bool) public hasBadge;\r\n\r\n    event BadgeAwarded(address indexed to);\r\n\r\n    modifier onlyOwner() {\r\n        require(msg.sender == owner, \"Not owner\");\r\n        _;\r\n    }\r\n\r\n    constructor() {\r\n        owner = msg.sender;\r\n    }\r\n\r\n    function awardBadge(address _to) external onlyOwner {\r\n        require(_to != address(0), \"Invalid address\");\r\n        hasBadge[_to] = true;\r\n        emit BadgeAwarded(_to);\r\n    }\r\n}"
+      },
+      "project/contracts/CampaignContract.sol": {
+        "content": "// SPDX-License-Identifier: MIT\r\npragma solidity ^0.8.19;\r\n\r\nimport \"./DonationVault.sol\";\r\n\r\ncontract CampaignContract {\r\n    DonationVault public vault;\r\n    address public owner;\r\n\r\n    mapping(address => uint256) public donations;\r\n    uint256 public totalDonations;\r\n\r\n    modifier onlyOwner() {\r\n        require(msg.sender == owner, \"Not owner\");\r\n        _;\r\n    }\r\n\r\n    constructor(address _vault) {\r\n        require(_vault != address(0), \"Vault address required\");\r\n        vault = DonationVault(payable(_vault));\r\n        owner = msg.sender;\r\n    }\r\n\r\n    function donate() external payable {\r\n        require(msg.value > 0, \"Must send ETH\");\r\n        donations[msg.sender] += msg.value;\r\n        totalDonations += msg.value;\r\n        // Forward funds to the vault where they are held\r\n        (bool sent, ) = payable(address(vault)).call{value: msg.value}(\"\");\r\n        require(sent, \"Failed to forward to vault\");\r\n    }\r\n\r\n    function releaseFunds(address payable _to, uint256 _amount) external onlyOwner {\r\n        vault.releaseFunds(_to, _amount);\r\n    }\r\n}"
+      },
+      "project/contracts/DonationVault.sol": {
+        "content": "// SPDX-License-Identifier: MIT\r\npragma solidity ^0.8.19;\r\n\r\ncontract DonationVault {\r\n    address public campaignContract;\r\n    bool public isLocked;\r\n\r\n    modifier onlyCampaignContract() {\r\n        require(msg.sender == campaignContract, \"Not authorized\");\r\n        _;\r\n    }\r\n\r\n    function setCampaignContract(address _campaign) external {\r\n        require(!isLocked, \"Already initialized\");\r\n        campaignContract = _campaign;\r\n        isLocked = true;\r\n    }\r\n\r\n    receive() external payable {}\r\n\r\n    function releaseFunds(address payable _to, uint256 _amount) external onlyCampaignContract {\r\n        require(address(this).balance >= _amount, \"Insufficient vault balance\");\r\n        _to.transfer(_amount);\r\n    }\r\n\r\n    function vaultBalance() external view returns (uint256) {\r\n        return address(this).balance;\r\n    }\r\n}\r\n"
+      }
+    }
+  }
+}
